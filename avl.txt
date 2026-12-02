@@ -1,0 +1,328 @@
+========Question 3: AVL Tree — Insertion, Rotations (LL, RR, LR, RL), and Balance Factor
+
+#include <iostream>
+#include <algorithm>
+#include <string>
+using namespace std;
+
+struct AVLNode {
+    int key;
+    int h;
+    AVLNode* left;
+    AVLNode* right;
+
+    AVLNode(int k) {
+        key = k;
+        h = 1;
+        left = nullptr;
+        right = nullptr;
+    }
+};
+
+int getH(AVLNode* n) {
+    return n ? n->h : 0;
+}
+
+int getBF(AVLNode* n) {
+    return n ? getH(n->left) - getH(n->right) : 0;
+}
+
+void updateH(AVLNode* n) {
+    if (n) {
+        n->h = 1 + max(getH(n->left), getH(n->right));
+    }
+}
+
+AVLNode* rightRotate(AVLNode* y) {
+    AVLNode* x = y->left;
+    AVLNode* temp = x->right;
+
+    x->right = y;
+    y->left = temp;
+
+    updateH(y);
+    updateH(x);
+
+    return x;
+}
+
+AVLNode* leftRotate(AVLNode* x) {
+    AVLNode* y = x->right;
+    AVLNode* temp = y->left;
+
+    y->left = x;
+    x->right = temp;
+
+    updateH(x);
+    updateH(y);
+
+    return y;
+}
+
+AVLNode* insertAVL(AVLNode* node, int k, string& rotType, int& rotAt) {
+    if (!node) {
+        return new AVLNode(k);
+    }
+
+    if (k < node->key) {
+        node->left = insertAVL(node->left, k, rotType, rotAt);
+    } else if (k > node->key) {
+        node->right = insertAVL(node->right, k, rotType, rotAt);
+    } else {
+        return node;
+    }
+
+    updateH(node);
+    int bf = getBF(node);
+
+    if (bf > 1 && k < node->left->key) {
+        rotType = "LL";
+        rotAt = node->key;
+        return rightRotate(node);
+    }
+
+    if (bf < -1 && k > node->right->key) {
+        rotType = "RR";
+        rotAt = node->key;
+        return leftRotate(node);
+    }
+
+    if (bf > 1 && k > node->left->key) {
+        rotType = "LR";
+        rotAt = node->key;
+        node->left = leftRotate(node->left);
+        return rightRotate(node);
+    }
+
+    if (bf < -1 && k < node->right->key) {
+        rotType = "RL";
+        rotAt = node->key;
+        node->right = rightRotate(node->right);
+        return leftRotate(node);
+    }
+
+    return node;
+}
+
+void preorderBF(AVLNode* root) {
+    if (!root) {
+        return;
+    }
+    cout << root->key << "(" << getBF(root) << ") ";
+    preorderBF(root->left);
+    preorderBF(root->right);
+}
+
+int main() {
+    int n;
+    cin >> n;
+
+    AVLNode* root = nullptr;
+    for (int i = 0; i < n; i++) {
+        int k;
+        cin >> k;
+
+        string rotType = "";
+        int rotAt = -1;
+        root = insertAVL(root, k, rotType, rotAt);
+
+        if (rotType.empty()) {
+            cout << "Insert " << k << ": No rotation\n";
+        } else {
+            cout << "Insert " << k << ": " << rotType << " at " << rotAt << "\n";
+        }
+    }
+
+    cout << "Preorder: ";
+    preorderBF(root);
+    cout << "\n";
+
+    return 0;
+}
+
+
+
+=======Question 4: Red-Black Tree — Insertion and Fix-up
+
+#include <iostream>
+using namespace std;
+
+enum Color {
+    RED,
+    BLACK
+};
+
+struct RBNode {
+    int key;
+    Color color;
+    RBNode* left;
+    RBNode* right;
+    RBNode* parent;
+
+    RBNode(int k) {
+        key = k;
+        color = RED;
+        left = nullptr;
+        right = nullptr;
+        parent = nullptr;
+    }
+};
+
+class RBTree {
+public:
+    RBNode* root = nullptr;
+
+    void leftRotate(RBNode* x) {
+        RBNode* y = x->right;
+        x->right = y->left;
+
+        if (y->left) {
+            y->left->parent = x;
+        }
+
+        y->parent = x->parent;
+
+        if (!x->parent) {
+            root = y;
+        } else if (x == x->parent->left) {
+            x->parent->left = y;
+        } else {
+            x->parent->right = y;
+        }
+
+        y->left = x;
+        x->parent = y;
+    }
+
+    void rightRotate(RBNode* y) {
+        RBNode* x = y->left;
+        y->left = x->right;
+
+        if (x->right) {
+            x->right->parent = y;
+        }
+
+        x->parent = y->parent;
+
+        if (!y->parent) {
+            root = x;
+        } else if (y == y->parent->right) {
+            y->parent->right = x;
+        } else {
+            y->parent->left = x;
+        }
+
+        x->right = y;
+        y->parent = x;
+    }
+
+    void fixInsert(RBNode* z) {
+        while (z->parent && z->parent->color == RED) {
+            RBNode* p = z->parent;
+            RBNode* g = p->parent;
+
+            if (!g) {
+                break;
+            }
+
+            if (p == g->left) {
+                RBNode* u = g->right;
+
+                if (u && u->color == RED) {
+                    p->color = BLACK;
+                    u->color = BLACK;
+                    g->color = RED;
+                    z = g;
+                } else {
+                    if (z == p->right) {
+                        z = p;
+                        leftRotate(z);
+                        p = z->parent;
+                    }
+                    p->color = BLACK;
+                    g->color = RED;
+                    rightRotate(g);
+                }
+            } else {
+                RBNode* u = g->left;
+
+                if (u && u->color == RED) {
+                    p->color = BLACK;
+                    u->color = BLACK;
+                    g->color = RED;
+                    z = g;
+                } else {
+                    if (z == p->left) {
+                        z = p;
+                        rightRotate(z);
+                        p = z->parent;
+                    }
+                    p->color = BLACK;
+                    g->color = RED;
+                    leftRotate(g);
+                }
+            }
+        }
+
+        if (root) {
+            root->color = BLACK;
+        }
+    }
+
+    void insert(int k) {
+        RBNode* z = new RBNode(k);
+        RBNode* y = nullptr;
+        RBNode* x = root;
+
+        while (x) {
+            y = x;
+            if (z->key < x->key) {
+                x = x->left;
+            } else if (z->key > x->key) {
+                x = x->right;
+            } else {
+                delete z;
+                return;
+            }
+        }
+
+        z->parent = y;
+        if (!y) {
+            root = z;
+        } else if (z->key < y->key) {
+            y->left = z;
+        } else {
+            y->right = z;
+        }
+
+        fixInsert(z);
+    }
+
+    void preorder(RBNode* node) {
+        if (!node) {
+            return;
+        }
+        cout << node->key << (node->color == RED ? "(R) " : "(B) ");
+        preorder(node->left);
+        preorder(node->right);
+    }
+};
+
+int main() {
+    int n;
+    cin >> n;
+
+    RBTree rbt;
+    for (int i = 0; i < n; i++) {
+        int k;
+        cin >> k;
+        rbt.insert(k);
+    }
+
+    cout << "Preorder: ";
+    rbt.preorder(rbt.root);
+    cout << "\n";
+
+    return 0;
+}
+

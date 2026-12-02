@@ -1,0 +1,148 @@
+==========Q18: Quadtree Point Search with Path
+
+
+
+#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+struct Point {
+    double x, y;
+};
+
+struct QuadNode {
+    double minX, minY, maxX, maxY;
+    int capacity;
+    vector<Point> points;
+    bool divided;
+    QuadNode *nw, *ne, *sw, *se;
+
+    QuadNode(double x1, double y1, double x2, double y2, int cap = 1)
+        : minX(x1), minY(y1), maxX(x2), maxY(y2), capacity(cap),
+          divided(false), nw(nullptr), ne(nullptr), sw(nullptr), se(nullptr) {}
+};
+
+class Quadtree {
+public:
+    QuadNode* root;
+
+    Quadtree(double x1, double y1, double x2, double y2, int cap = 1) {
+        root = new QuadNode(x1, y1, x2, y2, cap);
+    }
+
+    bool contains(QuadNode* node, double x, double y) {
+        return (x >= node->minX && x <= node->maxX &&
+                y >= node->minY && y <= node->maxY);
+    }
+
+    string getQuadrant(QuadNode* node, double x, double y) {
+        double midX = (node->minX + node->maxX) / 2.0;
+        double midY = (node->minY + node->maxY) / 2.0;
+        if (y >= midY) {
+            return (x >= midX) ? "NE" : "NW";
+        } else {
+            return (x >= midX) ? "SE" : "SW";
+        }
+    }
+
+    QuadNode* childByName(QuadNode* node, const string& q) {
+        if (q == "NW") return node->nw;
+        if (q == "NE") return node->ne;
+        if (q == "SW") return node->sw;
+        return node->se;
+    }
+
+    void subdivide(QuadNode* node) {
+        double midX = (node->minX + node->maxX) / 2.0;
+        double midY = (node->minY + node->maxY) / 2.0;
+        int c = node->capacity;
+
+        node->nw = new QuadNode(node->minX, midY, midX, node->maxY, c);
+        node->ne = new QuadNode(midX, midY, node->maxX, node->maxY, c);
+        node->sw = new QuadNode(node->minX, node->minY, midX, midY, c);
+        node->se = new QuadNode(midX, node->minY, node->maxX, midY, c);
+        node->divided = true;
+    }
+
+    bool insert(QuadNode* node, const Point& p) {
+        if (!contains(node, p.x, p.y)) return false;
+
+        if (!node->divided && (int)node->points.size() < node->capacity) {
+            node->points.push_back(p);
+            return true;
+        }
+
+        if (!node->divided) {
+            subdivide(node);
+            for (const Point& existing : node->points) {
+                string q = getQuadrant(node, existing.x, existing.y);
+                insert(childByName(node, q), existing);
+            }
+            node->points.clear();
+        }
+
+        string q = getQuadrant(node, p.x, p.y);
+        return insert(childByName(node, q), p);
+    }
+
+    bool searchWithPath(double x, double y, string& pathOut) {
+        pathOut = "Root";
+        if (!root || !contains(root, x, y)) {
+            return false;
+        }
+
+        QuadNode* curr = root;
+        while (curr != nullptr) {
+            if (!curr->divided) {
+                for (const Point& p : curr->points) {
+                    if (p.x == x && p.y == y) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            string q = getQuadrant(curr, x, y);
+            pathOut += " -> " + q;
+            curr = childByName(curr, q);
+        }
+        return false;
+    }
+};
+
+int main() {
+    // Example input format:
+    // minX minY maxX maxY capacity
+    // n
+    // x1 y1 ... xn yn
+    // q
+    // qx1 qy1 ... qxq qyq
+    double x1, y1, x2, y2;
+    int cap, n;
+    if (!(cin >> x1 >> y1 >> x2 >> y2 >> cap >> n)) return 0;
+
+    Quadtree qt(x1, y1, x2, y2, cap);
+    for (int i = 0; i < n; i++) {
+        Point p;
+        cin >> p.x >> p.y;
+        qt.insert(qt.root, p);
+    }
+
+    int q;
+    cin >> q;
+    for (int i = 0; i < q; i++) {
+        double qx, qy;
+        cin >> qx >> qy;
+        string path;
+        bool found = qt.searchWithPath(qx, qy, path);
+        cout << "(" << qx << ", " << qy << "): " << path
+             << ": " << (found ? "Found" : "Not Found") << "\n";
+    }
+
+    return 0;
+}
+
+
+
+
+

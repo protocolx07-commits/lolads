@@ -1,0 +1,143 @@
+==========Q9: Lomuto Partition
+
+#include <iostream>
+#include <vector>
+#include <utility>
+using namespace std;
+
+int lomutoPartition(vector<int>& arr, int low, int high) {
+    int pivot = arr[high];
+    int i = low - 1;
+
+    for (int j = low; j < high; j++) {
+        if (arr[j] <= pivot) {
+            i++;
+            swap(arr[i], arr[j]);
+        }
+    }
+
+    swap(arr[i + 1], arr[high]);
+    return i + 1;
+}
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+
+    vector<int> arr(n);
+    for (int i = 0; i < n; i++) {
+        cin >> arr[i];
+    }
+
+    int pivotIdx = lomutoPartition(arr, 0, n - 1);
+
+    cout << "After partition:";
+    for (int x : arr) {
+        cout << " " << x;
+    }
+    cout << "\n";
+    cout << "Pivot " << arr[pivotIdx] << " at index " << pivotIdx << "\n";
+
+    return 0;
+}
+
+
+========10. Pivot rule comparison
+
+#include <iostream>
+#include <vector>
+#include <random>
+#include <algorithm>
+#include <iomanip>
+#include <utility>
+using namespace std;
+
+enum PivotRule { LAST_ELEM, MEDIAN_THREE, RANDOM_PIVOT };
+
+int pickPivot(vector<int>& a, int low, int high, PivotRule rule, mt19937& rng, long long& comps) {
+    if (rule == LAST_ELEM) return high;
+    if (rule == RANDOM_PIVOT) {
+        uniform_int_distribution<int> dist(low, high);
+        return dist(rng);
+    }
+    int mid = low + (high - low) / 2;
+    int x = a[low], y = a[mid], z = a[high];
+
+    comps++;
+    if ((x <= y && y <= z) || (z <= y && y <= x)) return mid;
+    comps++;
+    if ((y <= x && x <= z) || (z <= x && x <= y)) return low;
+    return high;
+}
+
+int partitionArr(vector<int>& a, int low, int high, PivotRule rule, mt19937& rng, long long& comps) {
+    int pIdx = pickPivot(a, low, high, rule, rng, comps);
+    swap(a[pIdx], a[high]);
+    int pivot = a[high];
+    int i = low - 1;
+
+    for (int j = low; j < high; j++) {
+        comps++;
+        if (a[j] <= pivot) {
+            i++;
+            swap(a[i], a[j]);
+        }
+    }
+    swap(a[i + 1], a[high]);
+    return i + 1;
+}
+
+void quickSort(vector<int>& a, int low, int high, PivotRule rule, mt19937& rng, long long& comps) {
+    while (low < high) {
+        int p = partitionArr(a, low, high, rule, rng, comps);
+        if (p - low < high - p) {
+            quickSort(a, low, p - 1, rule, rng, comps);
+            low = p + 1;
+        } else {
+            quickSort(a, p + 1, high, rule, rng, comps);
+            high = p - 1;
+        }
+    }
+}
+
+vector<int> makeInput(int n, const string& type, mt19937& rng) {
+    vector<int> v(n);
+    for (int i = 0; i < n; i++) v[i] = i + 1;
+    if (type == "Reverse") reverse(v.begin(), v.end());
+    else if (type == "Random") shuffle(v.begin(), v.end(), rng);
+    return v;
+}
+
+int main() {
+    vector<int> sizes = {1000, 5000, 10000};
+    vector<string> types = {"Sorted", "Reverse", "Random"};
+    vector<pair<PivotRule, string>> rules = {
+        {LAST_ELEM, "Last"},
+        {MEDIAN_THREE, "Median-3"},
+        {RANDOM_PIVOT, "Random"}
+    };
+
+    cout << left << setw(12) << "Rule"
+         << setw(10) << "Input"
+         << right << setw(12) << "n=1000"
+         << setw(12) << "n=5000"
+         << setw(12) << "n=10000" << "\n";
+
+    for (auto& r : rules) {
+        for (auto& t : types) {
+            cout << left << setw(12) << r.second << setw(10) << t;
+            for (int n : sizes) {
+                mt19937 dataRng(100 + n);
+                vector<int> arr = makeInput(n, t, dataRng);
+                mt19937 pivRng(42);
+                long long comps = 0;
+                quickSort(arr, 0, n - 1, r.first, pivRng, comps);
+                cout << right << setw(12) << comps;
+            }
+            cout << "\n";
+        }
+    }
+    return 0;
+}
+
+

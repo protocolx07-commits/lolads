@@ -1,0 +1,368 @@
+==========Question 5: Longest Common Prefix Using a Trie
+
+#include <iostream>
+#include <vector>
+#include <string>
+using namespace std;
+
+struct TrieNode {
+    TrieNode* child[26];
+    int childCount;
+    bool isEnd;
+
+    TrieNode() {
+        childCount = 0;
+        isEnd = false;
+        for (int i = 0; i < 26; i++) {
+            child[i] = nullptr;
+        }
+    }
+};
+
+class Trie {
+public:
+    TrieNode* root;
+
+    Trie() {
+        root = new TrieNode();
+    }
+
+    void insert(const string& word) {
+        TrieNode* curr = root;
+        for (int i = 0; i < (int)word.size(); i++) {
+            int idx = word[i] - 'a';
+            if (!curr->child[idx]) {
+                curr->child[idx] = new TrieNode();
+                curr->childCount++;
+            }
+            curr = curr->child[idx];
+        }
+        curr->isEnd = true;
+    }
+
+    string longestCommonPrefix() {
+        string prefix = "";
+        TrieNode* curr = root;
+
+        while (curr && curr->childCount == 1 && !curr->isEnd) {
+            for (int i = 0; i < 26; i++) {
+                if (curr->child[i]) {
+                    prefix += char('a' + i);
+                    curr = curr->child[i];
+                    break;
+                }
+            }
+        }
+
+        return prefix;
+    }
+};
+
+int main() {
+    int n;
+    if (!(cin >> n)) {
+        return 0;
+    }
+
+    Trie trie;
+    bool hasEmptyString = false;
+
+    for (int i = 0; i < n; i++) {
+        string s;
+        cin >> s;
+        if (s.empty()) {
+            hasEmptyString = true;
+        }
+        trie.insert(s);
+    }
+
+    if (n == 0 || hasEmptyString) {
+        cout << "Longest Common Prefix: \n";
+    } else {
+        cout << "Longest Common Prefix: " << trie.longestCommonPrefix() << "\n";
+    }
+
+    return 0;
+}
+
+
+======Q6: Trie Insert and Search
+
+#include <iostream>
+#include <string>
+using namespace std;
+
+struct TrieNode {
+    TrieNode* children[26];
+    bool isEndOfWord;
+
+    TrieNode() {
+        isEndOfWord = false;
+        for (int i = 0; i < 26; i++) {
+            children[i] = nullptr;
+        }
+    }
+};
+
+void insertWord(TrieNode* root, const string& word) {
+    TrieNode* curr = root;
+    for (char ch : word) {
+        int idx = ch - 'a';
+        if (curr->children[idx] == nullptr) {
+            curr->children[idx] = new TrieNode();
+        }
+        curr = curr->children[idx];
+    }
+    curr->isEndOfWord = true;
+}
+
+bool searchWord(TrieNode* root, const string& word) {
+    TrieNode* curr = root;
+    for (char ch : word) {
+        int idx = ch - 'a';
+        if (curr->children[idx] == nullptr) {
+            return false;
+        }
+        curr = curr->children[idx];
+    }
+    return curr->isEndOfWord;
+}
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+
+    TrieNode* root = new TrieNode();
+    for (int i = 0; i < n; i++) {
+        string word;
+        cin >> word;
+        insertWord(root, word);
+    }
+
+    int q;
+    cin >> q;
+    for (int i = 0; i < q; i++) {
+        string query;
+        cin >> query;
+        if (searchWord(root, query)) {
+            cout << query << ": Found\n";
+        } else {
+            cout << query << ": Not Found\n";
+        }
+    }
+
+    return 0;
+}
+
+
+=========Q7: Trie Deletion Freeing Only Unshared Nodes
+
+#include <iostream>
+#include <string>
+using namespace std;
+
+struct TrieNode {
+    TrieNode* children[26];
+    bool isEndOfWord;
+
+    TrieNode() {
+        isEndOfWord = false;
+        for (int i = 0; i < 26; i++) {
+            children[i] = nullptr;
+        }
+    }
+};
+
+bool hasAnyChild(TrieNode* node) {
+    for (int i = 0; i < 26; i++) {
+        if (node->children[i] != nullptr) return true;
+    }
+    return false;
+}
+
+void insertWord(TrieNode* root, const string& word, int& nodeCount) {
+    TrieNode* curr = root;
+    for (char ch : word) {
+        int idx = ch - 'a';
+        if (curr->children[idx] == nullptr) {
+            curr->children[idx] = new TrieNode();
+            nodeCount++;
+        }
+        curr = curr->children[idx];
+    }
+    curr->isEndOfWord = true;
+}
+
+TrieNode* deleteHelper(TrieNode* node, const string& word, int depth,
+                       bool isRoot, bool& deleted, int& nodeCount) {
+    if (node == nullptr) return nullptr;
+
+    if (depth == (int)word.size()) {
+        if (!node->isEndOfWord) {
+            return node;
+        }
+        node->isEndOfWord = false;
+        deleted = true;
+
+        if (!isRoot && !hasAnyChild(node)) {
+            delete node;
+            nodeCount--;
+            return nullptr;
+        }
+        return node;
+    }
+
+    int idx = word[depth] - 'a';
+    node->children[idx] = deleteHelper(node->children[idx], word, depth + 1,
+                                       false, deleted, nodeCount);
+
+    // If current non-root node is now unused (not end of another word & no children), free it
+    if (!isRoot && !node->isEndOfWord && !hasAnyChild(node)) {
+        delete node;
+        nodeCount--;
+        return nullptr;
+    }
+    return node;
+}
+
+bool searchWord(TrieNode* root, const string& word) {
+    TrieNode* curr = root;
+    for (char ch : word) {
+        int idx = ch - 'a';
+        if (curr->children[idx] == nullptr) return false;
+        curr = curr->children[idx];
+    }
+    return curr->isEndOfWord;
+}
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+
+    TrieNode* root = new TrieNode();
+    int nodeCount = 0; // Excludes root
+
+    for (int i = 0; i < n; i++) {
+        string word;
+        cin >> word;
+        insertWord(root, word, nodeCount);
+    }
+
+    cout << "Nodes: " << nodeCount << "\n";
+
+    int m;
+    cin >> m;
+    for (int i = 0; i < m; i++) {
+        string word;
+        cin >> word;
+        bool deleted = false;
+        root = deleteHelper(root, word, 0, true, deleted, nodeCount);
+        if (deleted) {
+            cout << "Delete " << word << ": Deleted, nodes = " << nodeCount << "\n";
+        } else {
+            cout << "Delete " << word << ": Word not found, nodes = " << nodeCount << "\n";
+        }
+    }
+
+    int q;
+    cin >> q;
+    for (int i = 0; i < q; i++) {
+        string query;
+        cin >> query;
+        if (searchWord(root, query)) {
+            cout << query << ": Found\n";
+        } else {
+            cout << query << ": Not Found\n";
+        }
+    }
+
+    return 0;
+}
+
+
+========Q8: startsWith and Prefix Count
+
+#include <iostream>
+#include <string>
+using namespace std;
+
+struct TrieNode {
+    TrieNode* children[26];
+    bool isEndOfWord;
+    int passCount; // Number of stored words passing through this node
+
+    TrieNode() {
+        isEndOfWord = false;
+        passCount = 0;
+        for (int i = 0; i < 26; i++) {
+            children[i] = nullptr;
+        }
+    }
+};
+
+void insertWord(TrieNode* root, const string& word) {
+    TrieNode* curr = root;
+    for (char ch : word) {
+        int idx = ch - 'a';
+        if (curr->children[idx] == nullptr) {
+            curr->children[idx] = new TrieNode();
+        }
+        curr = curr->children[idx];
+        curr->passCount++;
+    }
+    curr->isEndOfWord = true;
+}
+
+bool startsWith(TrieNode* root, const string& prefix) {
+    TrieNode* curr = root;
+    for (char ch : prefix) {
+        int idx = ch - 'a';
+        if (curr->children[idx] == nullptr) {
+            return false;
+        }
+        curr = curr->children[idx];
+    }
+    return curr->passCount > 0;
+}
+
+int countPrefix(TrieNode* root, const string& prefix) {
+    TrieNode* curr = root;
+    for (char ch : prefix) {
+        int idx = ch - 'a';
+        if (curr->children[idx] == nullptr) {
+            return 0;
+        }
+        curr = curr->children[idx];
+    }
+    return curr->passCount;
+}
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+
+    TrieNode* root = new TrieNode();
+    for (int i = 0; i < n; i++) {
+        string word;
+        cin >> word;
+        insertWord(root, word);
+    }
+
+    int q;
+    cin >> q;
+    for (int i = 0; i < q; i++) {
+        string prefix;
+        cin >> prefix;
+        int cnt = countPrefix(root, prefix);
+        if (startsWith(root, prefix)) {
+            cout << prefix << ": Yes, " << cnt << "\n";
+        } else {
+            cout << prefix << ": No, 0\n";
+        }
+    }
+
+    return 0;
+}
+
+
+

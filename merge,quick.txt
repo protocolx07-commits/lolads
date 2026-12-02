@@ -1,0 +1,135 @@
+===========Q11: Merge Sort vs Quick Sort vs Randomized Quick Sort
+
+#include <iostream>
+#include <vector>
+#include <random>
+#include <algorithm>
+#include <chrono>
+#include <iomanip>
+#include <utility>
+using namespace std;
+using namespace std::chrono;
+
+void mergeRanges(vector<int>& a, vector<int>& temp, int left, int mid, int right, long long& comps) {
+    int i = left, j = mid + 1, k = left;
+    while (i <= mid && j <= right) {
+        comps++;
+        if (a[i] <= a[j]) temp[k++] = a[i++];
+        else temp[k++] = a[j++];
+    }
+    while (i <= mid) temp[k++] = a[i++];
+    while (j <= right) temp[k++] = a[j++];
+    for (int idx = left; idx <= right; idx++) a[idx] = temp[idx];
+}
+
+void mergeSortRec(vector<int>& a, vector<int>& temp, int left, int right, long long& comps) {
+    if (left >= right) return;
+    int mid = left + (right - left) / 2;
+    mergeSortRec(a, temp, left, mid, comps);
+    mergeSortRec(a, temp, mid + 1, right, comps);
+    mergeRanges(a, temp, left, mid, right, comps);
+}
+
+void runMergeSort(vector<int> a, double& ms, long long& comps) {
+    comps = 0;
+    vector<int> temp(a.size());
+    auto start = steady_clock::now();
+    if (!a.empty()) mergeSortRec(a, temp, 0, (int)a.size() - 1, comps);
+    auto end = steady_clock::now();
+    ms = duration<double, milli>(end - start).count();
+}
+
+int lomutoPartition(vector<int>& a, int low, int high, bool randomized, mt19937& rng, long long& comps) {
+    if (randomized) {
+        uniform_int_distribution<int> dist(low, high);
+        int pIdx = dist(rng);
+        swap(a[pIdx], a[high]);
+    }
+    int pivot = a[high];
+    int i = low - 1;
+    for (int j = low; j < high; j++) {
+        comps++;
+        if (a[j] <= pivot) {
+            i++;
+            swap(a[i], a[j]);
+        }
+    }
+    swap(a[i + 1], a[high]);
+    return i + 1;
+}
+
+void quickSortRec(vector<int>& a, int low, int high, bool randomized, mt19937& rng, long long& comps) {
+    while (low < high) {
+        int p = lomutoPartition(a, low, high, randomized, rng, comps);
+        if (p - low < high - p) {
+            quickSortRec(a, low, p - 1, randomized, rng, comps);
+            low = p + 1;
+        } else {
+            quickSortRec(a, p + 1, high, randomized, rng, comps);
+            high = p - 1;
+        }
+    }
+}
+
+void runQuickSort(vector<int> a, bool randomized, double& ms, long long& comps) {
+    comps = 0;
+    mt19937 rng(42);
+    auto start = steady_clock::now();
+    if (!a.empty()) quickSortRec(a, 0, (int)a.size() - 1, randomized, rng, comps);
+    auto end = steady_clock::now();
+    ms = duration<double, milli>(end - start).count();
+}
+
+vector<int> makeArray(int n, const string& kind, mt19937& rng) {
+    vector<int> a(n);
+    for (int i = 0; i < n; i++) a[i] = i + 1;
+
+    if (kind == "Random") {
+        shuffle(a.begin(), a.end(), rng);
+    } else if (kind == "NearlySorted") {
+        int swapsCount = max(1, n / 100); // ~1% positions swapped
+        uniform_int_distribution<int> dist(0, n - 1);
+        for (int s = 0; s < swapsCount; s++) {
+            swap(a[dist(rng)], a[dist(rng)]);
+        }
+    }
+    return a;
+}
+
+int main() {
+    const int N = 100000;
+    vector<string> kinds = {"Random", "Sorted", "NearlySorted"};
+
+    cout << left << setw(22) << "Algorithm"
+         << setw(15) << "Input"
+         << right << setw(14) << "Time (ms)"
+         << setw(18) << "Comparisons" << "\n";
+    cout << string(69, '-') << "\n";
+
+    for (const string& kind : kinds) {
+        mt19937 genRng(2026);
+        vector<int> base = makeArray(N, kind, genRng);
+
+        double tMerge = 0.0, tQuick = 0.0, tRand = 0.0;
+        long long cMerge = 0, cQuick = 0, cRand = 0;
+
+        runMergeSort(base, tMerge, cMerge);
+        cout << left << setw(22) << "Merge Sort" << setw(15) << kind
+             << right << setw(14) << fixed << setprecision(2) << tMerge
+             << setw(18) << cMerge << "\n";
+
+        runQuickSort(base, false, tQuick, cQuick);
+        cout << left << setw(22) << "Quick Sort (Last)" << setw(15) << kind
+             << right << setw(14) << fixed << setprecision(2) << tQuick
+             << setw(18) << cQuick << "\n";
+
+        runQuickSort(base, true, tRand, cRand);
+        cout << left << setw(22) << "Randomized Quick Sort" << setw(15) << kind
+             << right << setw(14) << fixed << setprecision(2) << tRand
+             << setw(18) << cRand << "\n";
+    }
+
+    return 0;
+}
+
+

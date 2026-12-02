@@ -1,0 +1,91 @@
+============Q17: Building Binomial Tree $B_k$
+
+
+#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+struct BinomialNode {
+    int id;
+    vector<BinomialNode*> children;
+
+    BinomialNode(int nodeId) : id(nodeId) {}
+};
+
+// Build B_k recursively by linking two copies of B_{k-1}
+BinomialNode* buildBinomialTree(int k, int& nextId) {
+    BinomialNode* root = new BinomialNode(nextId++);
+    if (k == 0) {
+        return root;
+    }
+
+    BinomialNode* first = buildBinomialTree(k - 1, nextId);
+    BinomialNode* second = buildBinomialTree(k - 1, nextId);
+
+    // Attach second's root as the leftmost child of first's root
+    vector<BinomialNode*> newChildren;
+    newChildren.push_back(second);
+    for (BinomialNode* ch : first->children) {
+        newChildren.push_back(ch);
+    }
+
+    first->children = newChildren;
+    delete root;
+    return first;
+}
+
+void countByDepth(BinomialNode* node, int depth, vector<int>& depthCounts, int& maxDepth) {
+    if (node == nullptr) return;
+    if (depth >= (int)depthCounts.size()) {
+        depthCounts.resize(depth + 1, 0);
+    }
+    depthCounts[depth]++;
+    maxDepth = max(maxDepth, depth);
+
+    for (BinomialNode* ch : node->children) {
+        countByDepth(ch, depth + 1, depthCounts, maxDepth);
+    }
+}
+
+long long nCr(int n, int r) {
+    if (r < 0 || r > n) return 0;
+    if (r > n - r) r = n - r;
+    long long res = 1;
+    for (int i = 1; i <= r; i++) {
+        res = res * (n - i + 1) / i;
+    }
+    return res;
+}
+
+int main() {
+    int k;
+    if (!(cin >> k)) return 0;
+
+    int nextId = 1;
+    BinomialNode* root = buildBinomialTree(k, nextId);
+
+    vector<int> depthCounts;
+    int maxDepth = 0;
+    countByDepth(root, 0, depthCounts, maxDepth);
+
+    long long totalNodes = 0;
+    for (int d = 0; d <= k; d++) {
+        int cnt = (d < (int)depthCounts.size()) ? depthCounts[d] : 0;
+        long long comb = nCr(k, d);
+        totalNodes += cnt;
+
+        cout << "Depth " << d << ": " << cnt
+             << (cnt == 1 ? " node" : " nodes")
+             << ", C(" << k << "," << d << ") = " << comb
+             << (cnt == comb ? " OK" : " MISMATCH") << "\n";
+    }
+
+    long long expectedTotal = 1LL << k;
+    cout << "Total nodes: " << totalNodes << " = 2^" << k
+         << " (" << expectedTotal << ")\n";
+    cout << "Root degree: " << root->children.size() << " (k = " << k << ")\n";
+    cout << "Height: " << maxDepth << " (k = " << k << ")\n";
+
+    return 0;
+}

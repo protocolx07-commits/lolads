@@ -1,0 +1,549 @@
+=========Q12: Bottom-Up Max Heap Construction
+
+#include <iostream>
+#include <vector>
+#include <utility>
+using namespace std;
+
+void siftDown(vector<int>& arr, int n, int i) {
+    while (true) {
+        int largest = i;
+        int left = 2 * i + 1;
+        int right = 2 * i + 2;
+
+        if (left < n && arr[left] > arr[largest]) {
+            largest = left;
+        }
+        if (right < n && arr[right] > arr[largest]) {
+            largest = right;
+        }
+
+        if (largest != i) {
+            swap(arr[i], arr[largest]);
+            i = largest; // Continue sifting down from the new position
+        } else {
+            break;
+        }
+    }
+}
+
+void buildMaxHeap(vector<int>& arr) {
+    int n = (int)arr.size();
+    for (int i = n / 2 - 1; i >= 0; i--) {
+        siftDown(arr, n, i);
+    }
+}
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+
+    vector<int> arr(n);
+    for (int i = 0; i < n; i++) {
+        cin >> arr[i];
+    }
+
+    buildMaxHeap(arr);
+
+    for (int i = 0; i < n; i++) {
+        if (i > 0) cout << " ";
+        cout << arr[i];
+    }
+    cout << "\n";
+
+    return 0;
+}
+
+
+========Q13: Max Heap by Repeated Insertion (Sift-Up)
+
+#include <iostream>
+#include <vector>
+#include <utility>
+using namespace std;
+
+void insertMaxHeap(vector<int>& heap, int key) {
+    heap.push_back(key);
+    int idx = (int)heap.size() - 1;
+
+    while (idx > 0) {
+        int parent = (idx - 1) / 2;
+        if (heap[idx] > heap[parent]) {
+            swap(heap[idx], heap[parent]);
+            idx = parent;
+        } else {
+            break;
+        }
+    }
+}
+
+void printArray(const vector<int>& arr) {
+    for (int i = 0; i < (int)arr.size(); i++) {
+        if (i > 0) cout << " ";
+        cout << arr[i];
+    }
+}
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+
+    vector<int> heap;
+    for (int i = 0; i < n; i++) {
+        int k;
+        cin >> k;
+        insertMaxHeap(heap, k);
+        cout << "Insert " << k << ": ";
+        printArray(heap);
+        cout << "\n";
+    }
+
+    return 0;
+}
+
+
+
+===============Q14: Null Path Length and Leftist Property
+
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <algorithm>
+using namespace std;
+
+struct Node {
+    int key;
+    int npl;
+    Node* left;
+    Node* right;
+
+    Node(int k) : key(k), npl(0), left(nullptr), right(nullptr) {}
+};
+
+// Build binary tree from level-order tokens (-1 means NULL)
+Node* buildLevelOrder(const vector<int>& arr) {
+    if (arr.empty() || arr[0] == -1) return nullptr;
+
+    Node* root = new Node(arr[0]);
+    queue<Node*> q;
+    q.push(root);
+    int i = 1, n = (int)arr.size();
+
+    while (!q.empty() && i < n) {
+        Node* curr = q.front();
+        q.pop();
+
+        if (i < n && arr[i] != -1) {
+            curr->left = new Node(arr[i]);
+            q.push(curr->left);
+        }
+        i++;
+
+        if (i < n && arr[i] != -1) {
+            curr->right = new Node(arr[i]);
+            q.push(curr->right);
+        }
+        i++;
+    }
+    return root;
+}
+
+int getNPL(Node* node) {
+    return (node == nullptr) ? -1 : node->npl;
+}
+
+// Compute NPL bottom-up (post-order)
+int computeNPL(Node* root) {
+    if (root == nullptr) return -1;
+    int leftNPL = computeNPL(root->left);
+    int rightNPL = computeNPL(root->right);
+    root->npl = 1 + min(leftNPL, rightNPL);
+    return root->npl;
+}
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+
+    vector<int> arr(n);
+    for (int i = 0; i < n; i++) {
+        cin >> arr[i];
+    }
+
+    Node* root = buildLevelOrder(arr);
+    computeNPL(root);
+
+    // Level-order traversal to print key(npl) and check leftist property
+    queue<Node*> q;
+    if (root != nullptr) q.push(root);
+
+    bool first = true;
+    bool isLeftist = true;
+    int violatedAt = -1;
+
+    while (!q.empty()) {
+        Node* curr = q.front();
+        q.pop();
+
+        if (!first) cout << " ";
+        first = false;
+        cout << curr->key << "(" << curr->npl << ")";
+
+        if (isLeftist && getNPL(curr->left) < getNPL(curr->right)) {
+            isLeftist = false;
+            violatedAt = curr->key;
+        }
+
+        if (curr->left != nullptr) q.push(curr->left);
+        if (curr->right != nullptr) q.push(curr->right);
+    }
+    cout << "\n";
+
+    if (isLeftist) {
+        cout << "Leftist property: YES\n";
+    } else {
+        cout << "Leftist property: NO (violated at " << violatedAt << ")\n";
+    }
+
+    return 0;
+}
+
+
+===========Q15: B-Tree Node and Search
+
+#include <iostream>
+#include <vector>
+#include <utility>
+using namespace std;
+
+struct BTreeNode {
+    int t;
+    vector<int> keys;
+    vector<BTreeNode*> children;
+    int n;
+    bool leaf;
+
+    BTreeNode(int deg, bool isLeaf) : t(deg), n(0), leaf(isLeaf) {
+        keys.resize(2 * t - 1);
+        children.resize(2 * t, nullptr);
+    }
+};
+
+class BTree {
+public:
+    BTreeNode* root;
+    int t;
+
+    BTree(int deg) : root(nullptr), t(deg) {}
+
+    // Split full child y = x->children[i] (which has 2*t - 1 keys)
+    void splitChild(BTreeNode* x, int i) {
+        BTreeNode* y = x->children[i];
+        BTreeNode* z = new BTreeNode(y->t, y->leaf);
+        z->n = t - 1;
+
+        // Copy right t - 1 keys of y into z
+        for (int j = 0; j < t - 1; j++) {
+            z->keys[j] = y->keys[j + t];
+        }
+
+        // Copy right t children of y into z if not a leaf
+        if (!y->leaf) {
+            for (int j = 0; j < t; j++) {
+                z->children[j] = y->children[j + t];
+            }
+        }
+
+        y->n = t - 1;
+
+        // Shift children of x to make room for z
+        for (int j = x->n; j >= i + 1; j--) {
+            x->children[j + 1] = x->children[j];
+        }
+        x->children[i + 1] = z;
+
+        // Shift keys of x and move median key y->keys[t - 1] up into x
+        for (int j = x->n - 1; j >= i; j--) {
+            x->keys[j + 1] = x->keys[j];
+        }
+        x->keys[i] = y->keys[t - 1];
+        x->n++;
+    }
+
+    void insertNonFull(BTreeNode* x, int k) {
+        int i = x->n - 1;
+
+        if (x->leaf) {
+            while (i >= 0 && k < x->keys[i]) {
+                x->keys[i + 1] = x->keys[i];
+                i--;
+            }
+            x->keys[i + 1] = k;
+            x->n++;
+        } else {
+            while (i >= 0 && k < x->keys[i]) {
+                i--;
+            }
+            i++;
+            if (x->children[i]->n == 2 * t - 1) {
+                splitChild(x, i);
+                if (k > x->keys[i]) {
+                    i++;
+                }
+            }
+            insertNonFull(x->children[i], k);
+        }
+    }
+
+    void insert(int k) {
+        if (root == nullptr) {
+            root = new BTreeNode(t, true);
+            root->keys[0] = k;
+            root->n = 1;
+            return;
+        }
+
+        if (root->n == 2 * t - 1) {
+            BTreeNode* s = new BTreeNode(t, false);
+            s->children[0] = root;
+            splitChild(s, 0);
+
+            int i = 0;
+            if (s->keys[0] < k) {
+                i++;
+            }
+            insertNonFull(s->children[i], k);
+            root = s;
+        } else {
+            insertNonFull(root, k);
+        }
+    }
+
+    pair<BTreeNode*, int> search(BTreeNode* node, int k) {
+        if (node == nullptr) return {nullptr, -1};
+
+        int i = 0;
+        while (i < node->n && k > node->keys[i]) {
+            i++;
+        }
+        if (i < node->n && node->keys[i] == k) {
+            return {node, i};
+        }
+        if (node->leaf) {
+            return {nullptr, -1};
+        }
+        return search(node->children[i], k);
+    }
+};
+
+void printNodeKeys(BTreeNode* node) {
+    cout << "[";
+    for (int i = 0; i < node->n; i++) {
+        if (i > 0) cout << " ";
+        cout << node->keys[i];
+    }
+    cout << "]";
+}
+
+int main() {
+    int t, n;
+    if (!(cin >> t >> n)) return 0;
+
+    BTree tree(t);
+    for (int i = 0; i < n; i++) {
+        int x;
+        cin >> x;
+        tree.insert(x);
+    }
+
+    int q;
+    cin >> q;
+    for (int i = 0; i < q; i++) {
+        int k;
+        cin >> k;
+        auto res = tree.search(tree.root, k);
+        cout << "Search " << k << ": ";
+        if (res.first != nullptr) {
+            cout << "Found in node ";
+            printNodeKeys(res.first);
+            cout << " at index " << res.second << "\n";
+        } else {
+            cout << "Not Found\n";
+        }
+    }
+
+    return 0;
+}
+
+
+
+==========Q16: B-Tree Insertion with Proactive Splitting
+
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <utility>
+using namespace std;
+
+struct BTreeNode {
+    int t;
+    vector<int> keys;
+    vector<BTreeNode*> children;
+    int n;
+    bool leaf;
+
+    BTreeNode(int deg, bool isLeaf) : t(deg), n(0), leaf(isLeaf) {
+        keys.resize(2 * t - 1);
+        children.resize(2 * t, nullptr);
+    }
+};
+
+class BTree {
+public:
+    BTreeNode* root;
+    int t;
+
+    BTree(int deg) : root(nullptr), t(deg) {}
+
+    void splitChild(BTreeNode* x, int i) {
+        BTreeNode* y = x->children[i];
+        BTreeNode* z = new BTreeNode(y->t, y->leaf);
+        z->n = t - 1;
+
+        for (int j = 0; j < t - 1; j++) {
+            z->keys[j] = y->keys[j + t];
+        }
+
+        if (!y->leaf) {
+            for (int j = 0; j < t; j++) {
+                z->children[j] = y->children[j + t];
+            }
+        }
+
+        y->n = t - 1;
+
+        for (int j = x->n; j >= i + 1; j--) {
+            x->children[j + 1] = x->children[j];
+        }
+        x->children[i + 1] = z;
+
+        for (int j = x->n - 1; j >= i; j--) {
+            x->keys[j + 1] = x->keys[j];
+        }
+        x->keys[i] = y->keys[t - 1];
+        x->n++;
+    }
+
+    void insertNonFull(BTreeNode* x, int k) {
+        int i = x->n - 1;
+
+        if (x->leaf) {
+            while (i >= 0 && k < x->keys[i]) {
+                x->keys[i + 1] = x->keys[i];
+                i--;
+            }
+            x->keys[i + 1] = k;
+            x->n++;
+        } else {
+            while (i >= 0 && k < x->keys[i]) {
+                i--;
+            }
+            i++;
+            // Proactive split on the way down if child is full
+            if (x->children[i]->n == 2 * t - 1) {
+                splitChild(x, i);
+                if (k > x->keys[i]) {
+                    i++;
+                }
+            }
+            insertNonFull(x->children[i], k);
+        }
+    }
+
+    void insert(int k) {
+        if (root == nullptr) {
+            root = new BTreeNode(t, true);
+            root->keys[0] = k;
+            root->n = 1;
+            return;
+        }
+
+        if (root->n == 2 * t - 1) {
+            BTreeNode* s = new BTreeNode(t, false);
+            s->children[0] = root;
+            splitChild(s, 0);
+
+            int i = 0;
+            if (s->keys[0] < k) {
+                i++;
+            }
+            insertNonFull(s->children[i], k);
+            root = s;
+        } else {
+            insertNonFull(root, k);
+        }
+    }
+
+    void printLevelOrder() {
+        if (root == nullptr) return;
+
+        queue<pair<BTreeNode*, int>> q;
+        q.push({root, 0});
+
+        int currentDepth = 0;
+        bool lineStarted = false;
+
+        while (!q.empty()) {
+            BTreeNode* node = q.front().first;
+            int depth = q.front().second;
+            q.pop();
+
+            if (depth != currentDepth) {
+                cout << "\n";
+                currentDepth = depth;
+                lineStarted = false;
+            }
+
+            if (!lineStarted) {
+                cout << "Level " << currentDepth << ": ";
+                lineStarted = true;
+            } else {
+                cout << " ";
+            }
+
+            cout << "[";
+            for (int i = 0; i < node->n; i++) {
+                if (i > 0) cout << " ";
+                cout << node->keys[i];
+            }
+            cout << "]";
+
+            if (!node->leaf) {
+                for (int i = 0; i <= node->n; i++) {
+                    if (node->children[i] != nullptr) {
+                        q.push({node->children[i], depth + 1});
+                    }
+                }
+            }
+        }
+        cout << "\n";
+    }
+};
+
+int main() {
+    int t, n;
+    if (!(cin >> t >> n)) return 0;
+
+    BTree tree(t);
+    for (int i = 0; i < n; i++) {
+        int x;
+        cin >> x;
+        tree.insert(x);
+    }
+
+    tree.printLevelOrder();
+    return 0;
+}
+
+
+

@@ -1,0 +1,239 @@
+Question 1: Binary Tree — Lowest Common Ancestor (LCA) and Diameter in O(n
+
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <algorithm>
+using namespace std;
+
+struct Node {
+    int val;
+    Node* left;
+    Node* right;
+
+    Node(int v) {
+        val = v;
+        left = nullptr;
+        right = nullptr;
+    }
+};
+
+Node* buildTree(const vector<int>& arr) {
+    if (arr.empty() || arr[0] == -1) {
+        return nullptr;
+    }
+
+    Node* root = new Node(arr[0]);
+    queue<Node*> q;
+    q.push(root);
+
+    int i = 1;
+    while (!q.empty() && i < (int)arr.size()) {
+        Node* curr = q.front();
+        q.pop();
+
+        if (i < (int)arr.size() && arr[i] != -1) {
+            curr->left = new Node(arr[i]);
+            q.push(curr->left);
+        }
+        i++;
+
+        if (i < (int)arr.size() && arr[i] != -1) {
+            curr->right = new Node(arr[i]);
+            q.push(curr->right);
+        }
+        i++;
+    }
+
+    return root;
+}
+
+bool exists(Node* root, int x) {
+    if (!root) {
+        return false;
+    }
+    if (root->val == x) {
+        return true;
+    }
+    return exists(root->left, x) || exists(root->right, x);
+}
+
+Node* lca(Node* root, int a, int b) {
+    if (!root) {
+        return nullptr;
+    }
+    if (root->val == a || root->val == b) {
+        return root;
+    }
+
+    Node* leftAns = lca(root->left, a, b);
+    Node* rightAns = lca(root->right, a, b);
+
+    if (leftAns && rightAns) {
+        return root;
+    }
+    return leftAns ? leftAns : rightAns;
+}
+
+int heightAndDiameter(Node* root, int& maxDiam) {
+    if (!root) {
+        return -1;
+    }
+
+    int lh = heightAndDiameter(root->left, maxDiam);
+    int rh = heightAndDiameter(root->right, maxDiam);
+
+    maxDiam = max(maxDiam, lh + rh + 2);
+    return 1 + max(lh, rh);
+}
+
+int main() {
+    int n;
+    if (!(cin >> n)) {
+        return 0;
+    }
+
+    vector<int> arr(n);
+    for (int i = 0; i < n; i++) {
+        cin >> arr[i];
+    }
+
+    Node* root = buildTree(arr);
+
+    int q;
+    cin >> q;
+    while (q--) {
+        int a, b;
+        cin >> a >> b;
+
+        if (!exists(root, a) || !exists(root, b)) {
+            cout << "Key not found\n";
+        } else {
+            Node* ans = lca(root, a, b);
+            cout << "LCA(" << a << "," << b << ") = " << ans->val << "\n";
+        }
+    }
+
+    int maxDiam = 0;
+    heightAndDiameter(root, maxDiam);
+    cout << "Diameter: " << maxDiam << "\n";
+
+    return 0;
+}
+
+
+
+========Question 2: Binary Search Tree (BST) — Insertion, Deletion (All 3 Cases), and Preorder Traversal
+
+
+#include <iostream>
+using namespace std;
+
+struct BSTNode {
+    int key;
+    BSTNode* left;
+    BSTNode* right;
+
+    BSTNode(int k) {
+        key = k;
+        left = nullptr;
+        right = nullptr;
+    }
+};
+
+BSTNode* insertBST(BSTNode* root, int k) {
+    if (!root) {
+        return new BSTNode(k);
+    }
+
+    if (k < root->key) {
+        root->left = insertBST(root->left, k);
+    } else if (k > root->key) {
+        root->right = insertBST(root->right, k);
+    }
+
+    return root;
+}
+
+BSTNode* minValueNode(BSTNode* node) {
+    BSTNode* curr = node;
+    while (curr && curr->left) {
+        curr = curr->left;
+    }
+    return curr;
+}
+
+BSTNode* deleteBST(BSTNode* root, int k, bool& found) {
+    if (!root) {
+        return nullptr;
+    }
+
+    if (k < root->key) {
+        root->left = deleteBST(root->left, k, found);
+    } else if (k > root->key) {
+        root->right = deleteBST(root->right, k, found);
+    } else {
+        found = true;
+
+        if (!root->left) {
+            BSTNode* temp = root->right;
+            delete root;
+            return temp;
+        }
+
+        if (!root->right) {
+            BSTNode* temp = root->left;
+            delete root;
+            return temp;
+        }
+
+        BSTNode* succ = minValueNode(root->right);
+        root->key = succ->key;
+
+        bool dummy = false;
+        root->right = deleteBST(root->right, succ->key, dummy);
+    }
+
+    return root;
+}
+
+void preorder(BSTNode* root) {
+    if (!root) {
+        return;
+    }
+    cout << root->key << " ";
+    preorder(root->left);
+    preorder(root->right);
+}
+
+int main() {
+    int n;
+    cin >> n;
+
+    BSTNode* root = nullptr;
+    for (int i = 0; i < n; i++) {
+        int x;
+        cin >> x;
+        root = insertBST(root, x);
+    }
+
+    int m;
+    cin >> m;
+    for (int i = 0; i < m; i++) {
+        int k;
+        cin >> k;
+
+        bool found = false;
+        root = deleteBST(root, k, found);
+
+        if (!found) {
+            cout << "Delete " << k << ": Key not found\n";
+        } else {
+            cout << "Delete " << k << ": ";
+            preorder(root);
+            cout << "\n";
+        }
+    }
+
+    return 0;
+}

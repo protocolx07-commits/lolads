@@ -1,0 +1,179 @@
+==========Q19: Segment Tree — Range Sum Query
+
+
+#include <iostream>
+#include <vector>
+using namespace std;
+
+class SegmentTree {
+private:
+    int n;
+    vector<long long> tree;
+
+    void build(const vector<long long>& arr, int node, int start, int end) {
+        if (start == end) {
+            tree[node] = arr[start];
+            return;
+        }
+        int mid = start + (end - start) / 2;
+        build(arr, 2 * node, start, mid);
+        build(arr, 2 * node + 1, mid + 1, end);
+        tree[node] = tree[2 * node] + tree[2 * node + 1];
+    }
+
+    long long query(int node, int start, int end, int L, int R) {
+        // 1. Completely outside [L, R]
+        if (R < start || end < L) {
+            return 0;
+        }
+        // 2. Completely inside [L, R]
+        if (L <= start && end <= R) {
+            return tree[node];
+        }
+        // 3. Partially overlapping
+        int mid = start + (end - start) / 2;
+        long long leftSum = query(2 * node, start, mid, L, R);
+        long long rightSum = query(2 * node + 1, mid + 1, end, L, R);
+        return leftSum + rightSum;
+    }
+
+public:
+    SegmentTree(const vector<long long>& arr) {
+        n = (int)arr.size();
+        tree.assign(4 * n, 0);
+        if (n > 0) {
+            build(arr, 1, 0, n - 1);
+        }
+    }
+
+    long long rangeSum(int L, int R) {
+        return query(1, 0, n - 1, L, R);
+    }
+};
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+
+    vector<long long> arr(n);
+    for (int i = 0; i < n; i++) {
+        cin >> arr[i];
+    }
+
+    SegmentTree st(arr);
+
+    int q;
+    cin >> q;
+    for (int i = 0; i < q; i++) {
+        int L, R;
+        cin >> L >> R;
+        cout << "Sum [" << L << ", " << R << "] = " << st.rangeSum(L, R) << "\n";
+    }
+
+    return 0;
+}
+
+
+
+
+
+=============Q20: Segment Tree — Point Update
+
+
+#include <iostream>
+#include <vector>
+using namespace std;
+
+class SegmentTree {
+private:
+    int n;
+    vector<long long> tree;
+
+    void build(const vector<long long>& arr, int node, int start, int end) {
+        if (start == end) {
+            tree[node] = arr[start];
+            return;
+        }
+        int mid = start + (end - start) / 2;
+        build(arr, 2 * node, start, mid);
+        build(arr, 2 * node + 1, mid + 1, end);
+        tree[node] = tree[2 * node] + tree[2 * node + 1];
+    }
+
+    void update(int node, int start, int end, int idx, long long val) {
+        if (start == end) {
+            tree[node] = val;
+            return;
+        }
+        int mid = start + (end - start) / 2;
+        if (idx <= mid) {
+            update(2 * node, start, mid, idx, val);
+        } else {
+            update(2 * node + 1, mid + 1, end, idx, val);
+        }
+        tree[node] = tree[2 * node] + tree[2 * node + 1];
+    }
+
+    long long query(int node, int start, int end, int L, int R) {
+        if (R < start || end < L) {
+            return 0;
+        }
+        if (L <= start && end <= R) {
+            return tree[node];
+        }
+        int mid = start + (end - start) / 2;
+        return query(2 * node, start, mid, L, R) +
+               query(2 * node + 1, mid + 1, end, L, R);
+    }
+
+public:
+    SegmentTree(const vector<long long>& arr) {
+        n = (int)arr.size();
+        tree.assign(4 * n, 0);
+        if (n > 0) {
+            build(arr, 1, 0, n - 1);
+        }
+    }
+
+    void pointUpdate(int idx, long long val) {
+        if (n > 0 && idx >= 0 && idx < n) {
+            update(1, 0, n - 1, idx, val);
+        }
+    }
+
+    long long rangeSum(int L, int R) {
+        if (n == 0 || L > R) return 0;
+        return query(1, 0, n - 1, L, R);
+    }
+};
+
+int main() {
+    int n;
+    if (!(cin >> n)) return 0;
+
+    vector<long long> arr(n);
+    for (int i = 0; i < n; i++) {
+        cin >> arr[i];
+    }
+
+    SegmentTree st(arr);
+
+    int m; // Number of operations: 'U' for update (idx val), 'Q' for query (L R)
+    cin >> m;
+    for (int i = 0; i < m; i++) {
+        char op;
+        cin >> op;
+        if (op == 'U' || op == 'u') {
+            int idx;
+            long long val;
+            cin >> idx >> val;
+            st.pointUpdate(idx, val);
+        } else if (op == 'Q' || op == 'q') {
+            int L, R;
+            cin >> L >> R;
+            cout << "Sum [" << L << ", " << R << "] = " << st.rangeSum(L, R) << "\n";
+        }
+    }
+
+    return 0;
+}
